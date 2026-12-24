@@ -1,12 +1,20 @@
 [Unit]
 Description=Kafka
+# At shutdown kafka stops before the local zookeeper, so it can remove its broker
+# registration and does not fail on start until the old session expires
+After=zookeeper.service
 
 [Service]
 User=kafka
 Group=kafka
 EnvironmentFile=/etc/sysconfig/kafka
 ExecStart=/usr/lib/redborder/bin/rb_kafka_start.sh
-ExecStop=/usr/lib/redborder/bin/rb_kafka_stop.sh
+# No ExecStop: systemd sends SIGTERM and kafka does its controlled shutdown (it moves
+# its partition leaders to other brokers and writes the clean shutdown file).
+# rb_kafka_stop.sh (kill -9) is only for -XX:OnOutOfMemoryError
+TimeoutStopSec=120
+# java exits with 128+SIGTERM
+SuccessExitStatus=143
 Restart=always
 
 [Install]
